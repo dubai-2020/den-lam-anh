@@ -2,18 +2,17 @@
 const pop=$('#popup'), area=$('#items'), statusBox=$('#status');
 // The menu refers to the exact categories in the catalogue. Product data stays untouched.
 const sections=[
- ['Đèn chùm & thả','chandelier',['Chùm hiện đại','Chùm cổ điển','Đèn thả','Đèn thả văn phòng'],/\b(chum|tha)\b/],
+ ['Đèn NLMT','sun',['Đèn pha NLMT','Liền thể NLMT','Bàn chải NLMT','UFO NLMT'],/\b(nlmt|nang luong mat troi)\b/],
+ ['Quạt trần','fan',['Quạt cánh thẳng','Quạt cụp xòe','Quạt ốp','Quạt áp trần không cánh'],/\bquat\b/],
+ ['Chùm & thả','chandelier',['Chùm hiện đại','Chùm cổ điển','Đèn thả','Đèn thả văn phòng'],/\b(chum|tha)\b/],
  ['Ốp trần & đèn mâm','ceiling',['Đèn ốp trần','Mâm LED','Mâm pha lê'],/\b(op tran|mam)\b/],
  ['Tường & soi tranh','wall',['Đèn tường','Tường cổ điển','Đèn hắt tường','Đèn soi tranh'],/\b(den tuong|hat tuong|op tuong|gan tuong|tuong co dien|soi tranh)\b/],
- ['Quạt trần','fan',['Quạt cánh thẳng','Quạt cụp xòe','Quạt ốp','Quạt áp trần không cánh'],/\bquat\b/],
  ['Đèn bàn & đèn thờ','lamp',['Đèn bàn','Đèn nến','Đèn gỗ phòng thờ'],/\b(den ban|den nen|tho)\b/],
  ['Đèn rọi & ray','pendant',['Đèn rọi','Đèn rọi ray','Phụ kiện rọi ray','Ray nam châm'],/\b(roi|ray)\b/],
  ['Đèn âm & đèn lon','ceiling',['Đèn âm trần','Đèn lon','Đèn âm cầu thang'],/\b(den am|am tran|cau thang|den lon)\b/],
- ['Đèn ngoài trời','gate',['Trụ cổng','Đèn chùa','Đèn cắm cỏ'],/\b(tru cong|den chua|cam co|ngoai troi|san vuon)\b/],
- ['Năng lượng mặt trời','sun',['Đèn pha NLMT','Liền thể NLMT','Bàn chải NLMT','UFO NLMT'],/\b(nlmt|nang luong mat troi)\b/]
+ ['Đèn ngoài trời','gate',['Trụ cổng','Đèn chùa','Đèn cắm cỏ'],/\b(tru cong|den chua|cam co|ngoai troi|san vuon)\b/]
 ];
 let families=[],family=-1,catOrder=new Map(),counts=new Map(),matched=0;
-const expanded=new Set([0]);
 function organize(rows){
  const names=[...new Set(rows.map(p=>p.category))];
  const choices=sections.map(([name,icon,order])=>({name,icon,order:order.map(fold),cats:[]}));
@@ -21,7 +20,8 @@ function organize(rows){
  for(const c of names){
   const key=fold(c);
   let index=choices.findIndex(g=>g.order.includes(key));
-  if(index===-1)index=[8,3,0,1,2,4,5,6,7].find(i=>sections[i][3].test(key))??sections.length;
+  if(index===-1)index=sections.findIndex(s=>s[3].test(key));
+  if(index===-1)index=sections.length;
   choices[index].cats.push(c)
  }
  for(const g of choices){
@@ -33,7 +33,7 @@ function organize(rows){
 }
 function searchTerms(category){
  const c=fold(category);
- if(c.includes('nlmt'))return 'đèn năng lượng mặt trời';
+ if(c.includes('nlmt')||c.includes('nang luong mat troi'))return 'đèn NLMT năng lượng mặt trời';
  if(c.startsWith('quat'))return 'quạt trần';
  if(c.startsWith('chum')||c.startsWith('mam')||c.startsWith('tuong'))return 'đèn '+category;
  if(['tru cong','den chua','den cam co'].includes(c))return 'đèn ngoài trời sân vườn';
@@ -52,14 +52,17 @@ function selectRows(){
  }
  return picks
 }
-function categoryList(){
- const all='<button class="cat allCat" data-cat="" aria-pressed="'+(family===-1)+'">'+ico('grid')+'<span>Tất cả</span><small>'+fmt(matched)+'</small></button>';
+// The header always offers the full catalogue, even after a search with no results.
+let catalogueCounts;
+function categoryList(allItems=false){
+ const totals=allItems?catalogueCounts:counts;
+ const all='<button class="cat allCat" data-cat="" aria-pressed="'+(family===-1)+'">'+ico('grid')+'<span>Tất cả</span><small>'+fmt(allItems?groups.length:matched)+'</small></button>';
  return all+families.map(({name,icon,cats},i)=>{
-  const active=i===family,visible=cats.filter(c=>counts.has(c)||c===filter);
+  const active=i===family,visible=allItems?cats:cats.filter(c=>counts.has(c)||c===filter);
   if(!visible.length&&!active)return '';
-  const n=cats.reduce((s,c)=>s+(counts.get(c)||0),0),open=expanded.has(i);
-  const children=visible.map(c=>'<button class="cat subcat" data-cat="'+esc(c)+'" aria-pressed="'+(filter===c)+'"><span>'+esc(c)+'</span><small>'+fmt(counts.get(c)||0)+'</small></button>').join('');
-  return '<section class="family'+(active?' activeGroup':'')+'"><div class="familyBar"><button class="cat parent" data-section="'+i+'" aria-pressed="'+(active&&!filter)+'" title="Xem cả nhóm · '+fmt(n)+' mẫu">'+ico(icon)+'<span>'+esc(name)+'</span></button><button class="disclose" data-toggle="'+i+'" aria-expanded="'+open+'" aria-label="'+(open?'Thu gọn ':'Mở nhóm ')+esc(name)+'">'+ico('chevron')+'</button></div><div class="children"'+(open?'':' hidden')+'>'+children+'</div></section>'
+  const n=cats.reduce((s,c)=>s+(totals.get(c)||0),0);
+  const children=visible.map(c=>'<button class="cat subcat" data-cat="'+esc(c)+'" aria-pressed="'+(filter===c)+'"><span>'+esc(c)+'</span><small>'+fmt(totals.get(c)||0)+'</small></button>').join('');
+  return '<section class="family'+(active?' activeGroup':'')+'"><button class="cat parent" data-section="'+i+'" aria-pressed="'+(active&&!filter)+'" title="Xem cả nhóm · '+fmt(n)+' mẫu">'+ico(icon)+'<span>'+esc(name)+'</span><small>'+fmt(n)+'</small></button><div class="children">'+children+'</div></section>'
  }).join('')
 }
 function drawMenu(){
@@ -71,15 +74,6 @@ function drawMenu(){
  related.innerHTML=group?'<button data-section="'+family+'" aria-pressed="'+!filter+'">Cả nhóm</button>'+group.cats.filter(c=>counts.has(c)||filter===c).map(c=>'<button data-cat="'+esc(c)+'" aria-pressed="'+(c===filter)+'">'+esc(c)+'</button>').join(''):'';
  const selected=related.querySelector('[aria-pressed=true]');
  if(selected)related.scrollLeft=selected.offsetLeft-10
-}
-function foldGroup(button){
- const i=Number(button.dataset.toggle);
- if(!families[i])return;
- if(expanded.has(i))expanded.delete(i);else expanded.add(i);
- const open=expanded.has(i);
- button.setAttribute('aria-expanded',String(open));
- button.setAttribute('aria-label',(open?'Thu gọn ':'Mở nhóm ')+families[i].name);
- button.closest('.family').querySelector('.children').hidden=!open
 }
 function revealGroup(){
  const nav=$('#cats'),group=nav.querySelector('.activeGroup');
@@ -109,6 +103,9 @@ async function start(){
  const data=await json('san-pham.json');
  items=data.items;groups=grouping(items);
  organize(items);
+ catalogueCounts=new Map();
+ for(const [p] of groups)catalogueCounts.set(p.category,(catalogueCounts.get(p.category)||0)+1);
+ $('#filters').disabled=false;
  chosen=Object.fromEntries(Object.entries(get('chosen')||{}).filter(([k,v])=>byId.has(k)&&Number.isInteger(v)&&v>=1&&v<=999));
  liked=new Set((get('liked')||[]).filter(k=>byId.has(k)));
  loaded=true;refresh();syncHash()
@@ -120,7 +117,7 @@ function buttons(){
 }
 function card(p){
  const multiple=byRow.get(p.id).length;
- return '<article data-id="'+p.id+'"><button class="show" data-do="open" aria-label="'+esc(p.name)+'"><span class="frame">'+picture(p.photos[0],p.name)+(multiple>1?'<small class="variants">'+multiple+' phiên bản</small>':'')+'</span><span class="caption"><small>'+esc(p.category)+'</small><strong>'+esc(p.name)+'</strong>'+valueLabel(p.price)+'</span></button>'+heart(p)+'<button class="add" data-do="add" aria-label="'+(chosen[p.id]?'Bỏ chọn':'Chọn mẫu')+'" aria-pressed="'+!!chosen[p.id]+'">'+ico(chosen[p.id]?'check':'plus')+'</button></article>'
+ return '<article data-id="'+p.id+'"><button class="show" data-do="open" aria-label="'+esc(p.name)+'"><span class="frame">'+picture(p.photos[0],p.name)+(multiple>1?'<small class="variants">'+multiple+' <span>phiên </span>bản</small>':'')+'</span><span class="caption"><small>'+esc(p.category)+'</small><strong>'+esc(p.name)+'</strong>'+valueLabel(p.price)+'</span></button>'+heart(p)+'<button class="add" data-do="add" aria-label="'+(chosen[p.id]?'Bỏ chọn':'Chọn mẫu')+'" aria-pressed="'+!!chosen[p.id]+'">'+ico(chosen[p.id]?'check':'plus')+'</button></article>'
 }
 function heart(p){return '<button class="heart" data-do="heart" aria-pressed="'+liked.has(p.id)+'" aria-label="'+(liked.has(p.id)?'Bỏ yêu thích':'Yêu thích')+'">'+ico('heart')+'</button>'}
 function addMore(){
@@ -151,11 +148,14 @@ function refresh(top=false){
  if(top)scrollTo({top:0,behavior:'instant'})
 }
 function setFilter(c,i=c?families.findIndex(g=>g.cats.includes(c)):-1){
- filter=c;family=i;expanded.clear();expanded.add(i>=0?i:0);
+ if(pop.open&&pop.classList.contains('categoryDrawer')){
+  favorite=false;query='';$('#search').value=''
+ }
+ filter=c;family=i;
  closePopup();refresh(true);revealGroup();
  if(i<0&&!query&&!favorite)browse()
 }
-function clear(){filter='';family=-1;expanded.clear();expanded.add(0);favorite=false;query='';$('#search').value='';refresh(true)}
+function clear(){filter='';family=-1;favorite=false;query='';$('#search').value='';refresh(true)}
 function browse(){$('#store').scrollIntoView({block:'start',behavior:'smooth'})}
 function showDialog(cls,label,html){
  if(pop.contains(message)){message.hidden=true;document.body.appendChild(message)}
@@ -223,7 +223,6 @@ pop.onclick=e=>{if(e.target===pop){const r=pop.getBoundingClientRect();if(e.clie
 document.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  const d=b.dataset,id=b.closest('[data-id]')?.dataset.id;
- if(d.toggle!=null)return foldGroup(b);
  if(d.section!=null)return setFilter('',Number(d.section));
  if(d.cat!=null)return setFilter(d.cat);
  if(d.variant)return detail(byId.get(d.variant));
@@ -249,9 +248,10 @@ pop.addEventListener('touchstart',e=>{x=e.touches[0].clientX;y=e.touches[0].clie
 pop.addEventListener('touchend',e=>{if(!current||!e.target.closest('#large'))return;const d=x-e.changedTouches[0].clientX;if(Math.abs(d)>55&&Math.abs(d)>Math.abs(y-e.changedTouches[0].clientY)*1.5)step(Math.sign(d))},{passive:true});
 document.addEventListener('keydown',e=>{if(pop.open&&current&&['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1)});
 window.addEventListener('popstate',syncHash);
-$('#like').onclick=()=>{const next=!favorite;filter='';family=-1;expanded.clear();expanded.add(0);favorite=next;query='';$('#search').value='';refresh(true)};
+$('#like').onclick=()=>{const next=!favorite;filter='';family=-1;favorite=next;query='';$('#search').value='';refresh(true)};
 $('#filters').onclick=()=>{
- showDialog('drawer','Danh mục',closeBtn+'<div class="drawerTitle"><h2>Danh mục</h2></div><nav class="rows" aria-label="Danh mục sản phẩm">'+categoryList()+'</nav>');
+ const hint=(query||favorite)?'<p>Chọn danh mục để xem tất cả mẫu trong mục đó.</p>':'';
+ showDialog('drawer categoryDrawer','Danh mục',closeBtn+'<div class="drawerTitle"><h2>Danh mục</h2>'+hint+'</div><nav class="rows" aria-label="Danh mục sản phẩm">'+categoryList(true)+'</nav>');
  const active=pop.querySelector('.activeGroup');
  if(active)active.scrollIntoView({block:'nearest'})
 };
@@ -260,8 +260,6 @@ $('#order').onchange=()=>{refresh();browse()};
 for(const id of ['list','grid'])$('#'+id).onclick=()=>{view=id;put('view',view);area.className=view;for(const k of ['grid','list'])$('#'+k).setAttribute('aria-pressed',String(view===k))};
 $('#search').oninput=e=>{
  query=fold(e.target.value);
- expanded.clear();
- if(query)families.forEach((g,i)=>expanded.add(i));else expanded.add(family>=0?family:0);
  refresh(true);revealGroup()
 };
 start().catch(e=>{statusBox.hidden=false;statusBox.innerHTML='<p>Chưa tải được danh mục. Vui lòng kiểm tra kết nối.</p><a href="./">Tải lại</a>'});
