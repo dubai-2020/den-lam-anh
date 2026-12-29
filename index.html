@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lam Anh · Đèn &amp; quạt trang trí</title>
+<meta name="theme-color" content="#fcfaf7"><meta name="description" content="Khám phá đèn trang trí, quạt trần, đèn sân vườn và thiết bị chiếu sáng Lam Anh. Chọn mẫu và tạo danh sách cần báo giá.">
+<meta property="og:title" content="Lam Anh · Đèn &amp; quạt trang trí"><meta property="og:image" content="https://dubai-2020.github.io/den-lam-anh/den-trang-tri.webp">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self' blob:; script-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="bieu-tuong.svg"><link rel="stylesheet" href="style.css">
+<link rel="preload" href="den-trang-tri.webp" as="image" fetchpriority="high">
+<link rel="preload" href="san-pham.json" as="fetch" crossorigin><link rel="preload" href="anh.json" as="fetch" crossorigin>
+<script defer src="chung.js"></script><script defer src="khach.js"></script></head>
+<body>
+<header><div class="wrap topbar">
+<a class="brand" href="./"><img src="bieu-tuong.svg" width="44" height="44" alt="">Lam Anh</a>
+<label class="search"><i data-ico="search"></i><input type="search" autocomplete="off" placeholder="Tìm theo tên, mã sản phẩm..." aria-label="Tìm sản phẩm" id="search"></label>
+<section class="right"><button id="like" aria-pressed="false" class="like"><i data-ico="heart"></i><span>Yêu thích</span><b id="saved" hidden></b></button><button class="dark" id="bag"><i data-ico="bag"></i>Đã chọn <b id="count">0</b></button></section>
+</div></header>
+<main class="wrap">
+<section class="banner" id="banner"><div><p><span></span>Bộ sưu tập Lam Anh</p><h1>Đèn &amp; quạt trang trí</h1><button id="explore">Khám phá ngay<i data-ico="down"></i></button></div></section>
+<section class="store" id="store">
+<aside id="side"><div class="sidehead"><i data-ico="menu"></i><h2>Danh mục</h2></div><nav id="cats" aria-label="Danh mục sản phẩm"></nav></aside>
+<div class="area">
+<div class="bar"><div class="heading"><h2 id="title">Tất cả sản phẩm</h2><span id="total" aria-live="polite"></span></div>
+<div class="actions"><button id="filters" class="outline"><i data-ico="filter"></i>Danh mục</button>
+<label class="sort"><i data-ico="sort"></i><span id="orderLabel">Mặc định</span><i data-ico="chevron"></i><select id="order" aria-label="Sắp xếp sản phẩm"><option>Mặc định</option><option>Tên A – Z</option><option>Tên Z – A</option><option>Mới cập nhật</option></select></label>
+<div class="layout"><button id="grid" title="Dạng lưới" aria-pressed="true"><i data-ico="grid"></i></button><button id="list" title="Dạng danh sách" aria-pressed="false"><i data-ico="list"></i></button></div></div></div>
+<div id="status" role="status">Đang tải sản phẩm…</div><div id="items" class="grid"></div>
+<div id="next"></div></div></section>
+<footer><a class="brand" href="./"><img loading="lazy" alt="" width="31" height="31" src="bieu-tuong.svg">Lam Anh</a><button id="toTop">Về đầu trang <i data-ico="up"></i></button></footer>
+</main><dialog id="popup" aria-label="Thông tin sản phẩm"></dialog><div id="toast" role="status" hidden></div>
+<noscript>Hãy bật JavaScript để xem các sản phẩm.</noscript></body></html>
