@@ -99,15 +99,28 @@ function grouping(rows){
  }
  return [...map.values()]
 }
+// Mẫu thay thế cho các liên kết cũ và danh sách khách đã lưu.
+const replacements=new Map(Object.entries({"422b3266f57e":"a47207028b2e","c6f76d90d5d9":"b697c2f4582f","2358c5ee5919":"728b07422b39"}));
+function currentId(id){
+ if(byId.has(id))return id;
+ return replacements.get(id)||id
+}
+function restoreSelections(){
+ chosen={};
+ for(const [old,n] of Object.entries(get('chosen')||{})){
+  const id=currentId(old);
+  if(byId.has(id)&&Number.isInteger(n)&&n>0&&n<=999)chosen[id]=Math.min(999,(chosen[id]||0)+n)
+ }
+ liked=new Set((get('liked')||[]).map(currentId).filter(id=>byId.has(id)))
+}
 async function start(){
- const data=await json('san-pham.json');
+ const data=await json('san-pham.json?v=nlmt4');
  items=data.items;groups=grouping(items);
  organize(items);
  catalogueCounts=new Map();
  for(const [p] of groups)catalogueCounts.set(p.category,(catalogueCounts.get(p.category)||0)+1);
  $('#filters').disabled=false;
- chosen=Object.fromEntries(Object.entries(get('chosen')||{}).filter(([k,v])=>byId.has(k)&&Number.isInteger(v)&&v>=1&&v<=999));
- liked=new Set((get('liked')||[]).filter(k=>byId.has(k)));
+ restoreSelections();
  loaded=true;refresh();syncHash()
 }
 function buttons(){
@@ -168,7 +181,9 @@ function closePopup(){
  current=null
 }
 function syncHash(){
- const p=byId.get(location.hash.replace(/^#mau\//,''));
+ const oldId=location.hash.replace(/^#mau\//,'');
+ const p=byId.get(currentId(oldId));
+ if(p&&oldId!==p.id)history.replaceState(null,'','#mau/'+p.id);
  if(p)detail(p,false);
  else if(pop.open&&current)closePopup()
 }
